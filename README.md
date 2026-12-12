@@ -18,13 +18,13 @@ Sistem pakar untuk **mengidentifikasi kerusakan komponen pada PC** memakai **For
 
 Tugas kelompok SBP — S1 Teknik Informatika, UNINDRA:
 
-| Nama | NIM |
-|---|---|
-| Rizki Fadhilah | 202343500303 |
-| Daniel Christian | 202343500319 |
-| Muhammad Daffa Ramadhan | 202343500321 |
-| Rizky Sulaiman F. Hantono | 202343500325 |
-| Dinovan Ramadhani | 202343500327 |
+| Nama |
+|---|
+| Rizki Fadhilah |
+| Daniel Christian |
+| Muhammad Daffa Ramadhan |
+| Rizky Sulaiman F. Hantono |
+| Dinovan Ramadhani |
 
 ## 🗂️ Isi repo
 
