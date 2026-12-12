@@ -1,18 +1,3 @@
-"""
-Sistem Pakar Identifikasi Kerusakan Komponen PC (v8)
-Metode   : Forward Chaining + Certainty Factor
-Acuan    : Alfarizi (2026) & Referensi Jurnal Daring (Basis Pengetahuan Read-Only)
-CRUD     : Data Customer (SQLite) + Riwayat Diagnosa Tertaut
-Platform : Lintas OS (Windows, macOS, Linux) | Interaktif & Argumen CLI
-Institusi: Universitas Indraprasta PGRI (UNINDRA) - S1 Teknik Informatika
-Kelompok :
-  1. Rizki Fadhilah (202343500303)
-  2. Daniel Christian (202343500319)
-  3. Muhammad Daffa Ramadhan (202343500321)
-  4. Rizky Sulaiman Fadillah Hantono (202343500325)
-  5. Dinovan Ramadhani (202343500327)
-"""
-# %% impor
 import argparse
 import csv
 import hashlib
@@ -28,7 +13,6 @@ DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pakar_pc_v8.
 LEBAR = 80
 VERSI = "8.0"
 
-# %% skala_dan_data
 SKALA_CF = {
     "Tidak yakin": 0.0,
     "Kurang yakin": 0.2,
@@ -168,11 +152,9 @@ CUSTOMER_AWAL = [
      "PC Desain Ryzen 5 5600 / 16GB / RTX 3060", "Sering mati mendadak saat render"),
 ]
 
-
 def urut_alami(kode):
     m = re.match(r"([A-Za-z]*)(\d+)", str(kode))
     return (m.group(1), int(m.group(2))) if m else (str(kode), 0)
-
 
 def hitung_hash_kb():
     muatan = json.dumps(
@@ -182,7 +164,6 @@ def hitung_hash_kb():
     )
     return hashlib.sha256(muatan.encode("utf-8")).hexdigest()
 
-# %% database
 SKEMA = """
 CREATE TABLE IF NOT EXISTS meta(
     kunci TEXT PRIMARY KEY,
@@ -249,10 +230,8 @@ CREATE TABLE IF NOT EXISTS riwayat(
 );
 """
 
-
 TABEL_KB_ALLOWED = ("rule_gejala", "rule", "bobot_cf", "diagnosis", "gejala")
 TABEL_HITUNG_ALLOWED = ("gejala", "diagnosis", "rule", "bobot_cf", "customer", "riwayat")
-
 
 def validasi_kode_customer(teks, db=None):
     t = str(teks).strip().upper()
@@ -263,10 +242,8 @@ def validasi_kode_customer(teks, db=None):
         return f"Kode customer {kode} sudah terdaftar. Gunakan kode lain."
     return None
 
-
 def waktu_kini():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
 
 def normal_kode(teks, prefix, pad):
     t = str(teks).strip().upper()
@@ -274,7 +251,6 @@ def normal_kode(teks, prefix, pad):
         return f"{prefix}{int(t):0{pad}d}"
     m = re.fullmatch(prefix + r"0*(\d+)", t)
     return f"{prefix}{int(m.group(1)):0{pad}d}" if m else t
-
 
 class Database:
     def __init__(self, path=None):
@@ -441,11 +417,8 @@ class Database:
         cur = self.x("DELETE FROM customer WHERE kode=?", (k,))
         return cur.rowcount > 0
 
-
-# %% inferensi
 def gabung_cf(cf_lama, cf_baru):
     return cf_lama + cf_baru * (1 - cf_lama)
-
 
 def inferensi(db, fakta):
     fakta = {k: v for k, v in fakta.items() if v > 0}
@@ -509,7 +482,6 @@ def inferensi(db, fakta):
         })
     hasil.sort(key=lambda h: (round(h["cf"], 6), h["cocok"]), reverse=True)
     return hasil_rule, hasil
-
 
 def buat_laporan(db, fakta, hasil_rule, hasil, customer=None):
     nama_g = {g["kode"]: g["nama"] for g in db.q("SELECT kode, nama FROM gejala")}
@@ -583,7 +555,6 @@ def buat_laporan(db, fakta, hasil_rule, hasil, customer=None):
         L.append(f"  {no}. {nama} ({npm})")
     return "\n".join(L)
 
-
 def simpan_riwayat(db, customer, fakta, hasil, laporan):
     utama = f"{hasil[0]['kode']} - {hasil[0]['nama']}" if hasil else "K00 - Tidak terdeteksi"
     cf = hasil[0]["cf"] if hasil else 0.0
@@ -606,7 +577,6 @@ def simpan_riwayat(db, customer, fakta, hasil, laporan):
     )
     return cur.lastrowid
 
-
 def ekspor_csv(path, header, baris):
     folder = os.path.dirname(os.path.abspath(path))
     if folder and not os.path.exists(folder):
@@ -616,7 +586,6 @@ def ekspor_csv(path, header, baris):
         wr.writerow(header)
         wr.writerows(baris)
 
-# %% panduan
 PANDUAN = """CARA MEMAKAI SISTEM PAKAR KERUSAKAN PC (VERSI 8)
 
 RINGKASAN
@@ -652,8 +621,6 @@ TIM PENGEMBANG (UNIVERSITAS INDRAPRASTA PGRI - S1 TEKNIK INFORMATIKA)
   5. Dinovan Ramadhani (202343500327)
 """
 
-
-# %% konsol
 def deteksi_warna():
     if os.environ.get("NO_COLOR"):
         return False
@@ -676,18 +643,14 @@ def deteksi_warna():
         return False
     return os.environ.get("TERM", "") != "dumb"
 
-
 WARNA = deteksi_warna()
 _GAYA = {"tebal": "1", "merah": "31", "hijau": "32", "kuning": "33", "cyan": "36", "abu": "90"}
-
 
 class Batal(Exception):
     pass
 
-
 class Mundur(Exception):
     pass
-
 
 def warna(teks, *gaya):
     if not WARNA or not gaya:
@@ -697,7 +660,6 @@ def warna(teks, *gaya):
         return str(teks)
     return f"\033[{';'.join(kode_gaya)}m{teks}\033[0m"
 
-
 def judul_kotak(teks, gaya=None):
     g = (gaya,) if isinstance(gaya, str) else tuple(gaya or ())
     garis = warna("=" * LEBAR, *g)
@@ -706,15 +668,12 @@ def judul_kotak(teks, gaya=None):
         print(warna(baris.upper(), *g))
     print(garis)
 
-
 def bar(persen, panjang=20):
     isi = round(max(0, min(100, persen)) / 100 * panjang)
     return "#" * isi + "." * (panjang - isi)
 
-
 def bar_warna(persen):
     return warna(bar(persen), "hijau" if persen >= 60 else "kuning" if persen >= 40 else "merah")
-
 
 def label_cf(persen):
     if persen >= 80:
@@ -724,7 +683,6 @@ def label_cf(persen):
     if persen >= 40:
         return "Kemungkinan, perlu dicek lebih lanjut"
     return "Lemah, perlu pemeriksaan tambahan"
-
 
 def tabel(baris, kolom, nomor=True, judul=None):
     if judul:
@@ -773,7 +731,6 @@ def tabel(baris, kolom, nomor=True, judul=None):
             print(pagar("+", "+", "+"))
     print(pagar("+", "+", "+"))
 
-
 def menu(judul, opsi, kembali="Kembali", petunjuk=None):
     print()
     judul_kotak(judul)
@@ -792,7 +749,6 @@ def menu(judul, opsi, kembali="Kembali", petunjuk=None):
         if p.isdigit() and 1 <= int(p) <= len(opsi):
             return int(p)
         print(warna(f"  Pilihan tidak valid. Ketik angka 0 sampai {len(opsi)}.", "merah"))
-
 
 def tanya(teks, default=None, bantuan=None, wajib=True, izinkan_mundur=True, nol_batal=True):
     if bantuan:
@@ -820,7 +776,6 @@ def tanya(teks, default=None, bantuan=None, wajib=True, izinkan_mundur=True, nol
             return ""
         print(warna("  Isian wajib diisi (ketik 'b'/'back' untuk mundur atau '0'/'batal' untuk batal).", "merah"))
 
-
 def yakin(teks):
     while True:
         v = input(f"  {teks} (y/n, 'b'=mundur, '0'/'batal'=batal): ").strip().lower()
@@ -834,7 +789,6 @@ def yakin(teks):
             return False
         print(warna("  Ketik y atau n.", "merah"))
 
-
 def pilih_baris(rows):
     while True:
         v = tanya(
@@ -844,7 +798,6 @@ def pilih_baris(rows):
         if v.isdigit() and 1 <= int(v) <= len(rows):
             return rows[int(v) - 1]
         print(warna(f"  Masukkan angka 1 sampai {len(rows)}.", "merah"))
-
 
 def isi_wizard(langkah, nilai_awal=None):
     hasil = dict(nilai_awal or {})
@@ -879,13 +832,11 @@ def isi_wizard(langkah, nilai_awal=None):
             i -= 1
     return hasil
 
-
 def validasi_telepon(teks):
     bersih = re.sub(r"[\s\-+()]", "", teks)
     if not bersih.isdigit() or len(bersih) < 8:
         return "Nomor telepon harus terdiri dari minimal 8 digit angka."
     return None
-
 
 def validasi_email(teks):
     if not teks:
@@ -894,14 +845,11 @@ def validasi_email(teks):
         return "Format email tidak valid (contoh: nama@domain.com)."
     return None
 
-
 def folder_ekspor_default(db):
     if db.path and db.path != ":memory:":
         return os.path.dirname(os.path.abspath(db.path)) or "."
     return os.getcwd()
 
-
-# %% customer_crud
 KOLOM_CUSTOMER = [
     ("kode", "Kode", "l"),
     ("nama", "Nama Customer", "l"),
@@ -909,7 +857,6 @@ KOLOM_CUSTOMER = [
     ("perangkat", "Perangkat PC", "l"),
     ("alamat", "Alamat", "l"),
 ]
-
 
 def tampil_detail_customer(db, c):
     jml_riw = db.jumlah_riwayat_customer(c["kode"])
@@ -930,7 +877,6 @@ def tampil_detail_customer(db, c):
         [("a", "Atribut", "l"), ("b", "Informasi", "l")],
         nomor=False,
     )
-
 
 def form_customer(db, lama=None):
     langkah = []
@@ -956,7 +902,6 @@ def form_customer(db, lama=None):
     ]
     return isi_wizard(langkah, nilai_awal=lama)
 
-
 def tambah_customer_interaktif(db):
     print()
     print(warna("TAMBAH DATA CUSTOMER BARU", "tebal", "cyan"))
@@ -976,7 +921,6 @@ def tambah_customer_interaktif(db):
     except (sqlite3.IntegrityError, ValueError) as err:
         print(warna(f"  Gagal menambah customer: {err}", "merah"))
         return None
-
 
 def customer_cli(db):
     while True:
@@ -1060,8 +1004,6 @@ def customer_cli(db):
         except (Batal, Mundur):
             print(warna("  Kembali ke menu customer.", "kuning"))
 
-
-# %% pengetahuan_readonly
 def daftar_rule_readonly(db):
     nama_d = {r["kode"]: r["nama"] for r in db.q("SELECT kode, nama FROM diagnosis")}
     gejala_per_rule = {}
@@ -1077,7 +1019,6 @@ def daftar_rule_readonly(db):
             "sumber": "Alfarizi (2026)",
         })
     return out
-
 
 def tampil_pengetahuan(db, bagian):
     if bagian == "gejala":
@@ -1137,7 +1078,6 @@ def tampil_pengetahuan(db, bagian):
             judul=f"Atribusi Kelompok - {INSTITUSI}",
         )
 
-
 def pengetahuan_cli(db):
     while True:
         p = menu("Basis Pengetahuan & Referensi Paper (Read-Only)", [
@@ -1158,14 +1098,11 @@ def pengetahuan_cli(db):
         }
         tampil_pengetahuan(db, peta[p])
 
-
-# %% diagnosa
 def panduan_jawaban():
     print(
         warna("  Skala CF: ", "tebal")
         + "0=Tidak yakin  1=Kurang yakin  2=Cukup yakin  3=Yakin  4=Sangat yakin  5=Pasti"
     )
-
 
 def tanya_pemandu(gejala, fakta):
     n, i = len(gejala), 0
@@ -1198,7 +1135,6 @@ def tanya_pemandu(gejala, fakta):
             print(warna("  Jawaban tidak valid. Ketik 0-5, b/back, s, atau x/batal.", "merah"))
     return fakta
 
-
 def format_fakta_cepat(fakta):
     item = [
         f"{k}={KODE_LEVEL[v]}"
@@ -1206,7 +1142,6 @@ def format_fakta_cepat(fakta):
         if v > 0 and v in KODE_LEVEL
     ]
     return ", ".join(item)
-
 
 def parse_input_cepat(teks, valid_kode):
     hasil, salah = {}, []
@@ -1222,7 +1157,6 @@ def parse_input_cepat(teks, valid_kode):
         except ValueError:
             salah.append(item.strip())
     return hasil, salah
-
 
 def tanya_cepat(gejala, fakta):
     print()
@@ -1242,7 +1176,6 @@ def tanya_cepat(gejala, fakta):
             print(warna(f"  Isian tidak valid: {', '.join(salah)}. Contoh: G05=5, G12=4 (kode dikenal, angka 0-5).", "merah"))
             continue
         return hasil
-
 
 def pilih_customer_diagnosa(db):
     while True:
@@ -1284,7 +1217,6 @@ def pilih_customer_diagnosa(db):
                 }
             except (Batal, Mundur):
                 continue
-
 
 def tampil_hasil(hasil_rule, hasil, customer=None, interaktif=True):
     print()
@@ -1342,7 +1274,6 @@ def tampil_hasil(hasil_rule, hasil, customer=None, interaktif=True):
             pass
     print(warna("\nCatatan: Hasil adalah perkiraan sistem pakar berbasis paper acuan. Lakukan pengujian fisik sebelum mengganti komponen.", "abu"))
 
-
 def diagnosa_cli(db):
     gejala = [dict(r) for r in sorted(db.q("SELECT kode, nama FROM gejala"), key=lambda r: urut_alami(r["kode"]))]
     nama_g = {g["kode"]: g["nama"] for g in gejala}
@@ -1394,8 +1325,6 @@ def diagnosa_cli(db):
     except Batal:
         print(warna("  Diagnosa dibatalkan.", "kuning"))
 
-
-# %% riwayat
 def riwayat_cli(db):
     while True:
         p = menu("Riwayat Diagnosa", [
@@ -1470,8 +1399,6 @@ def riwayat_cli(db):
         except (Batal, Mundur):
             print(warna("  Kembali ke menu riwayat.", "kuning"))
 
-
-# %% menu_dan_cli
 def jalankan_cli(db=None):
     milik_sendiri = db is None
     db = db or Database()
@@ -1512,7 +1439,6 @@ def jalankan_cli(db=None):
         if milik_sendiri:
             db.close()
 
-
 def bangun_parser():
     p = argparse.ArgumentParser(
         prog="sistem_pakar_pc_v8.py",
@@ -1539,7 +1465,6 @@ def bangun_parser():
                    help="Tampilkan basis pengetahuan read-only, referensi paper, atau atribusi kelompok.")
     p.add_argument("--out", help="Path output CSV untuk aksi export.")
     return p
-
 
 def jalankan_argumen(argv=None):
     global WARNA
@@ -1738,8 +1663,6 @@ def jalankan_argumen(argv=None):
                     return 1
     return 0
 
-
-# %% main
 if __name__ == "__main__":
     try:
         sys.exit(jalankan_argumen())

@@ -1,11 +1,3 @@
-"""
-Sistem Pakar Identifikasi Kerusakan Komponen PC (v2)
-Metode    : Forward Chaining + Certainty Factor
-Database  : SQLite (pakar_pc.db, dibuat otomatis di folder file ini)
-Antarmuka : GUI Tkinter bila tersedia; jika tidak, otomatis mode konsol.
-Jalankan  : python sistem_pakar_pc_v2.py        (tambah --cli untuk paksa mode konsol)
-"""
-# %% impor
 import csv
 import json
 import os
@@ -22,7 +14,6 @@ except ImportError:
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pakar_pc.db")
 
-# %% skala
 SKALA_CF = {
     "Tidak": 0.0,
     "Ragu-ragu": 0.4,
@@ -31,16 +22,10 @@ SKALA_CF = {
     "Pasti": 1.0,
 }
 
-
 def urut_alami(kode):
     m = re.match(r"([A-Za-z]*)(\d+)", str(kode))
     return (m.group(1), int(m.group(2))) if m else (str(kode), 0)
 
-
-# ---------------------------------------------------------------- DATABASE
-
-
-# %% skema
 SKEMA = """
 CREATE TABLE IF NOT EXISTS gejala(
     kode TEXT PRIMARY KEY,
@@ -86,8 +71,6 @@ CREATE TABLE IF NOT EXISTS riwayat(
 );
 """
 
-
-# %% data
 GEJALA = [
     ("G01", "PC tidak menyala sama sekali (tidak ada lampu indikator atau kipas berputar)", "Asli"),
     ("G02", "PC menyala (kipas berputar) tetapi tidak ada tampilan di monitor", "Asli"),
@@ -109,7 +92,6 @@ GEJALA = [
     ("G18", "Kipas CPU tidak berputar atau berputar sangat lambat", "Tambahan"),
 ]
 
-# kode, nama, pengujian, solusi, pencegahan
 DIAGNOSIS = [
     ("K01", "Power Supply (PSU) rusak",
      "Cek kabel dan stop kontak, uji PSU lain",
@@ -170,8 +152,6 @@ BOBOT = {
     "K08": {"G04": 0.5, "G17": 0.9},
 }
 
-
-# %% database
 class Database:
     def __init__(self, path=DB_PATH):
         self.con = sqlite3.connect(path)
@@ -203,18 +183,13 @@ class Database:
                 for g, cf in gd.items():
                     self.con.execute("INSERT INTO bobot_cf VALUES(?,?,?)", (d, g, cf))
 
-
-# %% inferensi
-# ---------------------------------------------------------- MESIN INFERENSI
 def gabung_cf(cf_lama, cf_baru):
     return cf_lama + cf_baru * (1 - cf_lama)
 
-
 def inferensi(db, fakta):
-    """fakta: {kode_gejala: cf_pengguna}. Mengembalikan (hasil_rule, hasil_diagnosis)."""
+
     fakta = {k: v for k, v in fakta.items() if v > 0}
 
-    # langkah 3-4: pencocokan rule (penuh / sebagian)
     hasil_rule = []
     for r in sorted(db.q("SELECT kode, diagnosis_kode FROM rule"), key=lambda r: urut_alami(r["kode"])):
         gl = sorted((x["gejala_kode"] for x in db.q(
@@ -229,7 +204,6 @@ def inferensi(db, fakta):
             "persen": round(len(cocok) / len(gl) * 100),
         })
 
-    # langkah 5-6: CF gabungan tiap diagnosis
     hasil = []
     for d in db.q("SELECT kode, nama, pengujian, solusi, pencegahan FROM diagnosis"):
         bobot = sorted(db.q("SELECT gejala_kode, cf FROM bobot_cf WHERE diagnosis_kode=?", (d["kode"],)),
@@ -255,7 +229,6 @@ def inferensi(db, fakta):
         })
     hasil.sort(key=lambda h: (round(h["cf"], 6), h["cocok"]), reverse=True)
     return hasil_rule, hasil
-
 
 def buat_laporan(db, fakta, hasil_rule, hasil):
     nama_g = {g["kode"]: g["nama"] for g in db.q("SELECT kode, nama FROM gejala")}
@@ -303,7 +276,6 @@ def buat_laporan(db, fakta, hasil_rule, hasil):
             L.append(f"    Solusi: {h['solusi']}")
     return "\n".join(L)
 
-
 def simpan_riwayat(db, pengguna, fakta, hasil, laporan):
     utama = f"{hasil[0]['kode']} - {hasil[0]['nama']}" if hasil else "K00 - Tidak terdeteksi"
     cf = hasil[0]["cf"] if hasil else 0.0
@@ -311,11 +283,7 @@ def simpan_riwayat(db, pengguna, fakta, hasil, laporan):
          (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), pengguna,
           json.dumps({k: v for k, v in fakta.items() if v > 0}), utama, cf, laporan))
 
-
-# %% konsol
-# ------------------------------------------------------------ ANTARMUKA KONSOL
 LEVEL = {"0": 0.0, "1": 0.4, "2": 0.6, "3": 0.8, "4": 1.0}
-
 
 def cetak_baris(baris, kolom, maks=60):
     if not baris:
@@ -327,14 +295,12 @@ def cetak_baris(baris, kolom, maks=60):
     for b in baris:
         print("  " + " | ".join(str(b[k])[:maks].ljust(w) for k, w in zip(kolom, lebar)))
 
-
 def menu(judul, opsi):
     print(f"\n=== {judul} ===")
     for i, o in enumerate(opsi, 1):
         print(f"  {i}. {o}")
     print("  0. Kembali")
     return input("Pilih: ").strip()
-
 
 def baca_isian(kolom, lama=None):
     data = {}
@@ -356,7 +322,6 @@ def baca_isian(kolom, lama=None):
                 return None
         data[nama] = v
     return data
-
 
 def crud_cli(db, judul, tabel, kolom, pk):
     nama = [k[0] for k in kolom]
@@ -405,7 +370,6 @@ def crud_cli(db, judul, tabel, kolom, pk):
         else:
             print("  Pilihan tidak valid.")
 
-
 def daftar_rule(db):
     out = []
     for r in sorted(db.q("SELECT kode, diagnosis_kode FROM rule"), key=lambda r: urut_alami(r["kode"])):
@@ -414,10 +378,8 @@ def daftar_rule(db):
         out.append({"kode": r["kode"], "hasil": r["diagnosis_kode"], "gejala": " AND ".join(gl)})
     return out
 
-
 def _baca_gejala(teks):
     return sorted({g.strip().upper() for g in teks.split(",") if g.strip()}, key=urut_alami)
-
 
 def rule_cli(db):
     while True:
@@ -470,7 +432,6 @@ def rule_cli(db):
         else:
             print("  Pilihan tidak valid.")
 
-
 def diagnosa_cli(db):
     gejala = sorted(db.q("SELECT kode, nama FROM gejala"), key=lambda r: urut_alami(r["kode"]))
     print("\n=== Diagnosa ===")
@@ -500,7 +461,6 @@ def diagnosa_cli(db):
     laporan = buat_laporan(db, fakta, hasil_rule, hasil)
     print("\n" + laporan)
     simpan_riwayat(db, pengguna, fakta, hasil, laporan)
-
 
 def riwayat_cli(db):
     while True:
@@ -539,7 +499,6 @@ def riwayat_cli(db):
         else:
             print("  Pilihan tidak valid.")
 
-
 def jalankan_cli(db=None):
     db = db or Database()
     while True:
@@ -571,10 +530,8 @@ def jalankan_cli(db=None):
         else:
             print("  Pilihan tidak valid.")
 
-
-# %% gui
 if tk is not None:
-    # ---------------------------------------------------------------------- GUI
+
     def _angka_cf(teks):
         try:
             v = float(teks.replace(",", "."))
@@ -582,9 +539,7 @@ if tk is not None:
             return None
         return v if 0 <= v <= 1 else None
 
-
     class CrudTab(ttk.Frame):
-        """Tab CRUD generik. kolom: list dict(nama, label, jenis, opsi, wajib, lebar)."""
 
         def __init__(self, master, db, tabel, kolom, pk):
             super().__init__(master)
@@ -628,7 +583,6 @@ if tk is not None:
             self.rowconfigure(0, weight=1)
             self.columnconfigure(0, weight=1)
 
-        # -- util form
         def ambil(self, k):
             w = self.w[k["nama"]]
             if k["jenis"] == "teks":
@@ -670,7 +624,6 @@ if tk is not None:
                 data[k["nama"]] = v
             return data
 
-        # -- data
         def refresh(self):
             for k in self.kolom:
                 if k["jenis"] == "ref":
@@ -744,16 +697,13 @@ if tk is not None:
             self.refresh()
             self.bersihkan()
 
-
     def opsi_gejala(db):
         return [(r["kode"], r["nama"]) for r in sorted(db.q("SELECT kode, nama FROM gejala"),
                                                         key=lambda r: urut_alami(r["kode"]))]
 
-
     def opsi_diagnosis(db):
         return [(r["kode"], r["nama"]) for r in sorted(db.q("SELECT kode, nama FROM diagnosis"),
                                                         key=lambda r: urut_alami(r["kode"]))]
-
 
     class RuleTab(ttk.Frame):
         def __init__(self, master, db):
@@ -893,7 +843,6 @@ if tk is not None:
                 self.refresh()
                 self.bersihkan()
 
-
     class DiagnosaTab(ttk.Frame):
         def __init__(self, master, db):
             super().__init__(master)
@@ -970,7 +919,6 @@ if tk is not None:
             self.txt.insert("1.0", laporan)
             simpan_riwayat(self.db, self.e_nama.get().strip(), fakta, hasil, laporan)
 
-
     class RiwayatTab(ttk.Frame):
         def __init__(self, master, db):
             super().__init__(master)
@@ -1034,7 +982,6 @@ if tk is not None:
                     w.writerow(list(r))
             messagebox.showinfo("Ekspor", "Riwayat berhasil diekspor.")
 
-
     class App(tk.Tk):
         def __init__(self):
             super().__init__()
@@ -1075,10 +1022,6 @@ if tk is not None:
             self.nb.bind("<<NotebookTabChanged>>", lambda e: self.tabs[self.nb.index("current")].refresh())
             self.tabs[0].refresh()
 
-
-
-
-# %% main
 def main():
     if tk is not None and "--cli" not in sys.argv:
         try:
@@ -1087,7 +1030,6 @@ def main():
         except tk.TclError as e:
             print(f"GUI tidak dapat dibuka ({e}). Beralih ke mode konsol.")
     jalankan_cli()
-
 
 if __name__ == "__main__":
     main()
