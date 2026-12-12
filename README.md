@@ -32,8 +32,8 @@ Tugas kelompok SBP — S1 Teknik Informatika, UNINDRA:
 ├── 01-Materi-Kuliah/        # PPT P5, modul Forward Chaining, catatan, latihan
 ├── 02-Tugas/                # Tugas individu + kelompok (docx, pdf)
 ├── 03-UTS/                  # Soal + jawaban UTS (duplikat dipisah ke Duplikat-Identik/)
-├── 04-Laporan-Sistem-Pakar/ # Laporan v4, v5, v6, v8, v9 (docx+pdf) + Panduan Tim v9
-├── 05-Kode-Sistem-Pakar/    # v2 → v9, tiap versi berisi .py + .ipynb (+ paket zip)
+├── 04-Laporan-Sistem-Pakar/ # Laporan v4, v5, v6, v8 (docx+pdf)
+├── 05-Kode-Sistem-Pakar/    # v2 → v9; folder v9 = bundle lengkap (py + ipynb + pdf + docx + panduan + bat + zip)
 ├── 06-Media/                # Screenshot WhatsApp + logo UNINDRA
 ├── sbp/                     # Arsip UTS + latihan
 └── README.md                # kamu sedang membacanya 😎
@@ -96,7 +96,7 @@ File `pakar_pc_v9.db` (SQLite, dibuat otomatis). 8 tabel: `meta, gejala, diagnos
 
 ## 📖 Buat anggota tim yang mau presentasi
 
-Baca **`04-Laporan-Sistem-Pakar/Panduan Tim v9 - Cara Baca dan Jawab Dosen.pdf`**: cara baca output, cara jawab soal database/metode/paper, 8 simulasi tanya-jawab dosen, checklist demo.
+Baca **`05-Kode-Sistem-Pakar/v9/Panduan Tim v9 - Cara Baca dan Jawab Dosen.pdf`**: cara baca output, cara jawab soal database/metode/paper, 8 simulasi tanya-jawab dosen, checklist demo.
 
 ## ✅ Checklist kelar
 
